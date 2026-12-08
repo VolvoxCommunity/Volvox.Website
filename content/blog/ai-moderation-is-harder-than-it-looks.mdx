@@ -1,0 +1,107 @@
+---
+title: "AI Moderation Is Harder Than It Looks: False Positives, Context, and Sarcasm"
+slug: "ai-moderation-is-harder-than-it-looks"
+excerpt: "\"I'm going to destroy you\" can be a threat or a friendly game invite. Here's why AI moderation is hard, how Volvox.Bot approaches it, and how to set it up without banning half your server."
+authorId: "2"
+date: "2026-12-8"
+banner: "/images/blog/ai-moderation-is-harder.png"
+tags: ["AI", "Built in the Open", "Volvox.Bot", "Moderation"]
+published: true
+---
+
+
+## "I'm going to destroy you"
+
+Is that a threat? Or two friends about to play a round of their favorite game?
+
+A human moderator knows the answer instantly. They know the people, the channel, and the running joke from last week. An AI model sees one sentence and a score.
+
+That gap is the whole challenge of AI moderation. The model has to be strict enough to catch real abuse, and relaxed enough to let a community be itself. Get it wrong in one direction and spam floods in. Get it wrong in the other and you're timing out your most active members for trash talk.
+
+This article is about how we think about that balance in Volvox.Bot, and what we'd tell anyone turning on AI moderation for the first time.
+
+## Why moderation is harder than it looks
+
+Most moderation mistakes come from a handful of patterns. These are the kinds of messages that trip up any automated system:
+
+| Message | What a model might see | What it usually is |
+| --- | --- | --- |
+| "I'm going to destroy you" | A threat | Friendly competition |
+| "This code is killing me" | Violent language | A frustrated developer |
+| "Wow, great job breaking prod again 🙃" | Praise | Sarcasm between teammates |
+| "Check out my new project: [link]" | Possible spam | A member sharing their work |
+| "lol you're the worst" | Harassment | An inside joke |
+| A polite, friendly DM offer | Harmless | A scam |
+
+The most harmful messages often look perfectly polite. Scammers don't swear.
+
+So the real problem isn't detecting bad words. Basic keyword filters already do that. The problem is **context**: who's talking, where, to whom, and whether everyone involved is in on the joke.
+
+## False positives cost more than you think
+
+When a moderation system misses a spam message, someone deletes it and moves on. When it bans a long-time member for a joke, the damage is very different.
+
+- **The member feels accused.** Even if the ban is reversed, the trust is dented.
+- **Everyone else gets nervous.** People start watching what they say, and the community gets quieter.
+- **Moderators stop trusting the tool.** Once admins second-guess every action, the bot creates more work, not less.
+
+That's why we treat a false positive as a bigger failure than a missed message. A moderation bot that's slightly too relaxed is annoying. One that's too strict can kill a community.
+
+## How Volvox.Bot approaches it
+
+Here's how AI auto-moderation works in Volvox.Bot, based on our [docs](https://www.mintlify.com/VolvoxLLC/volvox-bot/features/ai-moderation).
+
+**It scores, rather than judges.** Each message gets a score from 0.0 to 1.0 in three categories: toxicity, spam, and harassment. The model also writes a short explanation of its reasoning.
+
+**Thresholds are conservative by default.** A message has to score 0.7 or higher for toxicity or harassment, and 0.8 or higher for spam, before anything happens.
+
+**Each category gets its own response.** Out of the box:
+
+| Category | Default threshold | Default action |
+| --- | --- | --- |
+| Toxicity | 0.7 | Flag for review |
+| Spam | 0.8 | Delete the message |
+| Harassment | 0.7 | Issue a warning |
+
+Admins can change any of these, all the way from "flag for review" up to timeout, kick, or ban.
+
+**Humans see the reasoning.** Flagged messages are posted to a private moderation channel with the scores, the model's explanation, and a link to the original message. Moderators can see *why* something was flagged, not just *that* it was.
+
+**Trusted roles can be exempt.** Moderators, bots, or long-time members can be skipped entirely.
+
+**It's off by default.** AI auto-moderation doesn't run until an admin turns it on. We'd rather you review the settings first than discover them after a surprise timeout.
+
+## Warnings that don't last forever
+
+Moderation isn't only about the first action. It's also about what happens after.
+
+- **Warnings expire.** By default, a warning stops counting after 90 days ([moderation docs](https://www.mintlify.com/VolvoxLLC/volvox-bot/features/moderation)). One bad day shouldn't follow someone forever.
+- **Escalation is opt-in.** Admins can set rules like "three warnings in a week means a one-hour timeout," but it's off until they choose to turn it on.
+- **People are told why.** When an action is taken, the bot can DM the member explaining what happened and why. Being moderated without a reason feels arbitrary. Being told why feels fair.
+- **Every action is logged.** Each one gets a numbered case, so moderators can look back at the full history before making a call.
+
+## What we'd tell anyone turning on AI moderation
+
+1. **Start with flag-only.** Set every category to "flag" for the first week or two. Watch what gets flagged before letting the bot act on its own.
+2. **Turn off auto-delete while you tune.** Volvox.Bot deletes flagged messages by default, even in flag-only mode. During the tuning phase, switching that off lets you see the full picture.
+3. **Read the reasoning, not just the score.** The explanation tells you whether the model misunderstood the context or caught something real.
+4. **Tune per community.** A gaming server and a support server need very different thresholds. There's no universal setting.
+5. **Exempt your trusted people.** Your moderators and regulars shouldn't be getting auto-warned for banter.
+6. **Keep humans in the loop for serious actions.** Let the bot delete spam on its own. Leave kicks and bans to people.
+7. **Revisit regularly.** Communities change. What worked six months ago might be too strict, or too loose, today.
+
+## The goal isn't zero mistakes
+
+No moderation system is perfect, human or AI. The goal is a system that makes small, reversible mistakes, explains itself, and leaves the big decisions to the people who actually know the community.
+
+AI is great at catching the 3am spam raid. It's not great at knowing that "you're the worst" is how two friends say hello. Build for both.
+
+Coming soon in Built in the Open: the mistakes we've made building with AI, so you don't have to make them too.
+
+Want to try it? [Add Volvox.Bot to your server](https://volvox.bot), start in flag-only mode, and see what it catches. Questions? Come ask in our [Discord](https://discord.gg/BGYfReMd2E). No gatekeeping, no ego, just code.
+
+## Sources
+
+- [Volvox.Bot docs: AI auto-moderation](https://www.mintlify.com/VolvoxLLC/volvox-bot/features/ai-moderation)
+- [Volvox.Bot docs: moderation](https://www.mintlify.com/VolvoxLLC/volvox-bot/features/moderation)
+- [Volvox.Bot docs: triage](https://www.mintlify.com/VolvoxLLC/volvox-bot/features/triage)
