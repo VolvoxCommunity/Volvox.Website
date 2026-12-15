@@ -1,0 +1,126 @@
+---
+title: "Summarizing 200 Discord Messages into One TL;DR: What Actually Works"
+slug: "summarizing-discord-channels-tldr"
+excerpt: "You step away for lunch and come back to a wall of messages. Here's how Volvox.Bot's /tldr turns a busy channel into something you can read in 30 seconds, and what we've learned about summarizing chat with AI."
+authorId: "2"
+date: "2026-12-15"
+banner: "/images/blog/summarizing-discord-channels-tldr.png"
+tags: ["AI", "Built in the Open", "Volvox.Bot", "Discord"]
+published: true
+---
+
+## The wall of unread messages
+
+You step away for lunch. When you come back, #general has moved on without you. There's a red badge, a long scroll of messages, three memes, one argument about tabs versus spaces, and, somewhere in the middle, a decision that affects your work.
+
+Most people do one of two things. They scroll for ten minutes, or they give up and type "what did I miss?"
+
+That's the problem `/tldr` in Volvox.Bot solves. It reads the recent messages in a channel and gives you a short, structured summary. This post covers how it works, and what we've learned about summarizing chat with AI, since chat turns out to be a very different thing to summarize than an article or a document.
+
+## Why chat is harder to summarize than a document
+
+A blog post has a structure. Someone wrote it to be read from top to bottom. A Discord channel doesn't work that way.
+
+| | A document | A Discord channel |
+| --- | --- | --- |
+| Authors | One | Dozens, talking over each other |
+| Structure | Intro, body, conclusion | None. Topics start, stop, and come back |
+| Signal | Almost every sentence matters | Most messages are reactions, jokes, or "+1" |
+| Meaning | Mostly in the text | Often in who's replying to whom |
+| Decisions | Stated clearly | Hidden in "ok let's do that" |
+
+That last row is the hardest part. In a channel, a decision often looks like nothing. Someone suggests shipping on Friday, two people react with a thumbs up, and someone else says "works for me." A good summary has to notice that a decision just happened, even though nobody used the word "decided."
+
+## What a good TL;DR actually contains
+
+Early on, it's tempting to ask an AI model to "summarize this conversation" and accept whatever paragraph comes back. The result usually reads fine and helps very little. You get a vague description of the vibe, not the things you need to act on.
+
+What helped most was changing the question. Instead of asking "what was this conversation about?", ask "what does someone who missed it need to know?" That usually comes down to four things, and they're the four sections every `/tldr` summary includes ([docs](https://www.mintlify.com/VolvoxLLC/volvox-bot/commands/community)):
+
+- **Key topics.** What people talked about, in a few short lines.
+- **Decisions made.** What the group agreed on.
+- **Action items.** What people said they would do.
+- **Notable links.** The URLs worth clicking, so they don't get lost in the scroll.
+
+A fixed structure does two jobs. It tells the model exactly what to look for, and it lets the reader skip straight to the part they care about. If you only want to know whether you were assigned something, you read one section.
+
+## How /tldr works in Volvox.Bot
+
+Using it takes one command:
+
+```
+/tldr
+/tldr count:100
+/tldr hours:4
+```
+
+Here's what happens behind it:
+
+- **By default it reads the last 50 messages.** You can ask for anywhere from 1 to 200 with `count`.
+- **Or it reads by time.** `hours` lets you summarize the last 1 to 168 hours, which is up to a full week. When you set `hours`, `count` is ignored.
+- **Bot messages are left out.** Welcome messages, level-up announcements, and other bot noise don't make it into the summary.
+- **There's a per-channel cooldown.** By default, a channel can run `/tldr` once every five minutes. Every summary is an AI call, and the cooldown keeps costs predictable on busy servers.
+- **Admins control it.** The feature can be turned on or off per server, and admins can change the default message count and cooldown.
+
+One honest limitation: if a channel has only a handful of human messages, the summary will be thin. That's expected. There isn't much to summarize.
+
+## What actually works
+
+These are the lessons we'd pass on to anyone building a chat summarizer, whether it's a Discord bot or a Slack app.
+
+**1. Clean the input before the model sees it.** Remove bot messages, system notices, and empty messages first. Every message you send to the model costs money and adds noise. The cheapest improvement is often deleting things, not writing a smarter prompt.
+
+**2. Keep who said what.** Send each message with its author's name, not just the text. "Ship it Friday" means something very different coming from the project lead than from someone joking. Speaker names are also what make action items useful: "Sam will fix the build" beats "someone will fix the build."
+
+**3. Ask for structure, not prose.** Name the sections you want and ask the model to fill them in. Leave a section empty if nothing fits, rather than letting the model invent something to fill the space.
+
+**4. Tell it to stick to the messages.** Ask the model to only include what was actually said. A summary that confidently reports a decision nobody made is worse than no summary at all.
+
+**5. Make decisions and action items explicit.** Models are good at finding topics. They're less reliable at noticing a quiet "ok let's go with option B." Asking for decisions and action items by name makes the model look for them.
+
+**6. Put limits on length and cost.** A maximum message count, a time window, and a cooldown sound boring, but they're what make the feature affordable for a free bot running on many servers.
+
+## What doesn't work
+
+A few things we'd skip:
+
+- **"Summarize this" with no instructions.** You'll get a readable paragraph that tells you very little.
+- **Summarizing jokes.** Running gags, memes, and banter don't survive summarization. Don't try to capture them. Leave them out.
+- **Very short windows.** Summarizing 10 messages usually takes longer to read than the messages themselves.
+- **Treating the summary as the source of truth.** A TL;DR is a map, not the territory. For anything important, it should point you back to the real conversation, which is one reason links get their own section.
+
+## If your channel is bigger than one prompt
+
+`/tldr` caps out at 200 messages, which fits comfortably in a modern model's context window. If you're building your own summarizer for much bigger histories, like a month of messages or a whole server, the common approach is to summarize in chunks, then summarize the summaries.
+
+It works, but it comes with trade-offs:
+
+- **Details get lost at each step.** A link or a small decision in chunk three might not survive the second pass.
+- **Context gets split.** A conversation that crosses a chunk boundary can end up summarized as two separate topics.
+- **Costs add up.** Every chunk is another AI call.
+
+For most communities, a sensible time window, like "the last few hours", is more useful than a summary of everything that ever happened.
+
+## A quick checklist for your own summarizer
+
+- Remove bot messages and noise before sending anything to the model.
+- Include author names with every message.
+- Ask for fixed sections, such as topics, decisions, action items, and links.
+- Tell the model to only use what's in the messages, and leave empty sections empty.
+- Set a maximum message count or time window.
+- Add a cooldown so costs stay predictable.
+- Test it on your messiest channel, not your tidiest one.
+
+## The best summary is the one you actually read
+
+A good TL;DR should take 30 seconds to read and answer one question: "Did I miss anything that matters to me?" Everything else, the memes, the tangents, the tabs-versus-spaces debate, can stay in the scroll.
+
+Coming soon in Built in the Open: the mistakes we've made building with AI, so you don't have to make them too.
+
+Want to try it? [Add Volvox.Bot to your server](https://volvox.bot) and run `/tldr` in your busiest channel. Questions or ideas? Come chat with us in our [Discord](https://discord.gg/BGYfReMd2E). No gatekeeping, no ego, just code.
+
+## Sources
+
+- [Volvox.Bot docs: community commands, including /tldr](https://www.mintlify.com/VolvoxLLC/volvox-bot/commands/community)
+- [Volvox.Bot docs: admin commands and /tldr config](https://www.mintlify.com/VolvoxLLC/volvox-bot/commands/admin)
+- [Volvox.Bot docs: commands overview](https://www.mintlify.com/VolvoxLLC/volvox-bot/commands/overview)
