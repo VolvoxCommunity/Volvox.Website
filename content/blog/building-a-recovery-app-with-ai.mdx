@@ -1,0 +1,116 @@
+---
+title: "Building a Recovery App with AI, Carefully"
+slug: "building-a-recovery-app-with-ai"
+excerpt: "AI helps us build Sobers, our recovery app. It's also deliberately kept out of the app itself. Here's where we draw that line, and why restraint was the most important design decision we made."
+authorId: "2"
+date: "2026-12-22"
+banner: "/images/blog/recovery-app.png"
+tags: ["AI", "Built in the Open", "Sobers", "Privacy"]
+published: true
+---
+
+## Some apps can't move fast and break things
+
+Most of what we build can afford a few rough edges. If a Discord bot posts a slightly odd reply, someone laughs and moves on.
+
+Sobers is different. It's a free, open-source app for people in recovery. It connects sponsors and sponsees, tracks sobriety milestones, and helps people work through recovery tasks together. Someone might open it on the best day of their year, or the hardest.
+
+So when it came to AI, we asked two separate questions, and gave them very different answers:
+
+| Question | Our answer |
+| --- | --- |
+| Should AI help us **build** Sobers? | Yes, with strict rules |
+| Should AI be **in** Sobers? | No |
+
+This article is about both answers, and why we think more teams building sensitive products should ask the question twice.
+
+## Where AI helps us build
+
+Behind the scenes, Sobers is built a lot like our other products. AI coding assistants help with the day-to-day work: components, tests, refactors, and getting unstuck. Because the project is open source, you can see exactly how this works in the [repository](https://github.com/VolvoxCommunity/sobers).
+
+**Every AI tool gets the same rulebook.** The repo includes instruction files written specifically for AI assistants: a `CLAUDE.md`, an `AGENTS.md`, instructions for GitHub Copilot, and separate rule sets for different modes like coding, debugging, and architecture. They all say the same things: how the app is structured, which patterns to use, and which mistakes to avoid. Whichever tool a contributor uses, it starts from the same context.
+
+**The rules are specific.** Instruction files work best when they're concrete. A few examples from ours:
+
+- Never use `console.log`. Use the project's logger, which handles privacy automatically.
+- Use the app's theme colors, never hard-coded ones.
+- Don't edit the generated database types by hand.
+- Only add user-facing changes to the changelog.
+
+**Nothing ships without passing the checks.** After any change, human or AI, the same command has to pass:
+
+```bash
+pnpm format && pnpm lint && pnpm typecheck && pnpm build:web && pnpm test
+```
+
+That's formatting, linting, type checking, a full build, and the test suite, every time. UI changes also get checked visually. The instructions ask for tests to be written first, before the code that makes them pass.
+
+This is the real reason AI can be useful on a sensitive project. It's not that the AI is careful. It's that the project is set up so careless code can't get through.
+
+**AI tools are connected to the platform.** The project is set up so AI assistants can connect to the developer tools behind the app, like the database platform, the mobile build service, and the hosting provider. That makes them much better at answering "why is this build failing?" It also comes with a responsibility. A database connection can reach real data, so the rule has to be clear: real people's recovery information never ends up in a prompt.
+
+**An honest detail.** The repo also includes an automated AI code review workflow, set up to review pull requests and even commit fixes on its own. Right now, its automatic trigger is switched off. That's a pattern worth copying for any sensitive codebase: you can keep a powerful tool ready without letting it act on every change by default.
+
+## Where AI stays out
+
+Here's the part that surprises people. There's no AI in the Sobers app.
+
+No AI chatbot. No AI "recovery coach." No AI-written motivation, and no AI reading people's journals or messages to score their progress. We looked at what AI could add and decided the answer, for this product, was nothing.
+
+A few reasons:
+
+**Recovery is built on people.** The heart of Sobers is the relationship between a sponsor and a sponsee. The app connects them with secure invite codes and gives them shared tools to work with. An AI that offers advice at 2am would be stepping into a role that belongs to a person. We'd rather make it easier to reach that person.
+
+**Some content should come from its source.** The Daily Reflections in Sobers come from AA's own published reflections, not from a model. The app fetches and caches them. If the date on a reflection doesn't match the day it's meant for, the app treats that as an error instead of showing the wrong reading. When the content matters this much, "close enough" isn't good enough, and a generated version isn't the same thing.
+
+**A confident wrong answer can do real harm.** AI models sometimes sound sure about things that aren't true. In a coding assistant, that costs you a few minutes. In a recovery app, it could cost much more.
+
+**Trust is the whole product.** People share things in Sobers they might not share anywhere else. Sending that to an AI model, even with good intentions, changes what the app is.
+
+## Privacy as a design rule
+
+Keeping AI out of the app is one part of a bigger rule: sensitive data stays where it belongs.
+
+- **Every table is protected by row-level security.** The database itself controls who can see what.
+- **Error reports are scrubbed.** Before a crash report leaves the device, fields like messages, reflections, notes, sobriety dates, relapse dates, names, and email addresses are removed.
+- **Analytics strip personal information.** Usage stats help improve the app without identifying anyone.
+- **Deleting an account cleans up after itself.** The user's related data is removed along with the account.
+
+The same thinking that keeps personal data out of logs keeps it out of AI prompts. If you wouldn't want it in a crash report, it doesn't belong in a chat with a model.
+
+## Open source keeps us honest
+
+Sobers is MIT-licensed and fully open source. That means none of this has to be taken on trust. Anyone can read the code, check where data goes, and see exactly how AI is used in the project and where it isn't.
+
+For a recovery app, we think that's how it should be.
+
+## A checklist for building sensitive apps with AI
+
+If you're building something people trust with personal information, here's what we'd suggest:
+
+- Ask two questions: should AI help build it, and should AI be in it? Answer them separately.
+- Write instruction files for AI assistants, with concrete rules, not general advice.
+- Make quality checks non-negotiable, for human and AI code alike.
+- Never put real user data in a prompt.
+- Use content from trusted sources instead of generating it, when accuracy really matters.
+- Scrub sensitive fields from logs, analytics, and error reports.
+- Turn on automated AI actions deliberately, not by default.
+- If you can, open source it, so people can check for themselves.
+
+## Restraint is a feature
+
+Most conversations about AI start with "what can we add?" For Sobers, the more important question was "what should we leave out?"
+
+AI makes us faster at building. It doesn't make us better at being there for someone in recovery. That part is still human, and we want to keep it that way.
+
+Coming soon in Built in the Open: the mistakes we've made building with AI, so you don't have to make them too.
+
+Sobers is free on iOS, Android, and the web, with no ads or paywalls on its core features. Want to help build it? The project is [open source on GitHub](https://github.com/VolvoxCommunity/sobers), and contributors are always welcome. You can also come say hi in our [Discord](https://discord.com/invite/BGYfReMd2E). No gatekeeping, no ego, just code.
+
+*If you or someone you know is struggling with substance use, you're not alone. In the US, the SAMHSA National Helpline is free, confidential, and available 24/7 at 1-800-662-4357.*
+
+## Sources
+
+- [Sobers on GitHub](https://github.com/VolvoxCommunity/sobers)
+- [Sobers on the App Store](https://apps.apple.com/app/id6755614815)
+- [Sobers on Product Hunt](https://www.producthunt.com/products/sobers)
